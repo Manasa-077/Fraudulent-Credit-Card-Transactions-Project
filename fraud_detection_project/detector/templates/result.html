@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Prediction Result - Fraud Detection System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="result-section animate-fade-in">
+        <div class="result-card result-{{ result_color }}">
+            <div class="result-icon">
+                {% if is_fraud %}
+                    <span class="icon-fraud">❌</span>
+                {% else %}
+                    <span class="icon-legitimate">✅</span>
+                {% endif %}
+            </div>
+            
+            <h1 class="result-title">{{ result_text }}</h1>
+            
+            <div class="result-details">
+                <div class="detail-item">
+                    <span class="detail-label">Model Used:</span>
+                    <span class="detail-value">{{ model_name }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Confidence Level:</span>
+                    <span class="detail-value">{{ confidence }}%</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Classification:</span>
+                    <span class="detail-value">
+                        {% if is_fraud %}
+                            <span class="badge badge-danger">⚠ Fraudulent</span>
+                        {% else %}
+                            <span class="badge badge-success">✓ Legitimate</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="result-message">
+                {% if is_fraud %}
+                    <p><strong>⚠ Warning!</strong> This transaction has been classified as <strong>FRAUDULENT</strong> 
+                    by the ensemble learning model. Please review this transaction immediately.</p>
+                    <ul>
+                        <li>Contact your bank or credit card company</li>
+                        <li>Review the transaction details carefully</li>
+                        <li>Consider blocking the card if unauthorized</li>
+                    </ul>
+                {% else %}
+                    <p><strong>✓ Good News!</strong> This transaction has been classified as <strong>LEGITIMATE</strong> 
+                    by the ensemble learning model. It appears to be a normal transaction.</p>
+                {% endif %}
+            </div>
+
+            <!-- Confidence Bar -->
+            <div class="confidence-bar">
+                <div class="confidence-fill" style="width: {{ confidence }}%"></div>
+                <span class="confidence-text">{{ confidence }}% Confidence</span>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <a href="{% url 'detector:predict' %}" class="btn btn-primary">
+                <span class="btn-icon">➕</span>
+                Check Another Transaction
+            </a>
+            <a href="{% url 'detector:performance' %}" class="btn btn-secondary">
+                <span class="btn-icon">📊</span>
+                View Model Performance
+            </a>
+            <a href="{% url 'detector:home' %}" class="btn btn-outline">
+                <span class="btn-icon">🏠</span>
+                Back to Home
+            </a>
+        </div>
+
+        <!-- Additional Info -->
+        <div class="info-panel">
+            <h3>About the Ensemble Model</h3>
+            <p>
+                This prediction is made using an ensemble of three powerful machine learning models:
+                <strong>Random Forest</strong>, <strong>XGBoost</strong>, and <strong>Support Vector Machine (SVM)</strong>.
+                The ensemble approach combines the strengths of multiple models to provide more accurate and reliable fraud detection.
+            </p>
+            <p>
+                For detailed model performance metrics, confusion matrices, and comparison graphs, 
+                visit the <a href="{% url 'detector:performance' %}">Performance</a> page.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

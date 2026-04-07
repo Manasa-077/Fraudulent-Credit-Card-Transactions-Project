@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Error - Fraud Detection System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="error-section animate-fade-in">
+        <div class="error-card">
+            <div class="error-icon">⚠️</div>
+            <h1 class="error-title">Oops! Something Went Wrong</h1>
+            
+            <div class="error-message">
+                <p><strong>Error:</strong> {{ error_message }}</p>
+                {% if traceback %}
+                <details class="error-details">
+                    <summary>Show Technical Details</summary>
+                    <pre><code>{{ traceback }}</code></pre>
+                </details>
+                {% endif %}
+            </div>
+
+            <div class="error-suggestions">
+                <h3>What you can try:</h3>
+                <ul>
+                    <li>Go back to the previous page and try again</li>
+                    <li>Make sure all input fields are filled correctly</li>
+                    <li>Check that the model is trained and loaded</li>
+                    <li>Contact support if the problem persists</li>
+                </ul>
+            </div>
+
+            <div class="error-actions">
+                <a href="{% url 'detector:home' %}" class="btn btn-primary">
+                    <span class="btn-icon">🏠</span>
+                    Back to Home
+                </a>
+                <a href="{% url 'detector:predict' %}" class="btn btn-secondary">
+                    <span class="btn-icon">🔍</span>
+                    Try Again
+                </a>
+            </div>
+        </div>
+
+        <!-- Troubleshooting Section -->
+        <section class="troubleshooting-section">
+            <h2>Troubleshooting Guide</h2>
+            
+            <div class="faq-item">
+                <h4>❓ Model Not Loaded Error</h4>
+                <p><strong>Solution:</strong> Train the model by running:</p>
+                <code>python ml_model/train_model.py</code>
+                <p>Make sure you have placed your dataset files in the <strong>datasets</strong> folder.</p>
+            </div>
+
+            <div class="faq-item">
+                <h4>❓ Invalid Input Error</h4>
+                <p><strong>Solution:</strong> Make sure you:</p>
+                <ul>
+                    <li>Enter numbers in all fields</li>
+                    <li>Use decimal notation (e.g., 1.5, -0.3) for PCA features</li>
+                    <li>Enter non-negative amounts</li>
+                </ul>
+            </div>
+
+            <div class="faq-item">
+                <h4>❓ Dataset Not Found</h4>
+                <p><strong>Solution:</strong> Place your CSV file in:</p>
+                <code>datasets/</code>
+                <p>Supported filenames:</p>
+                <ul>
+                    <li>credit_card_fraud_encoded.csv</li>
+                    <li>dataset.csv</li>
+                    <li>creditcard.csv</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,526 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Predict Fraud - Fraud Detection System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="predict-section animate-fade-in">
+        <div class="section-header">
+            <h1>Fraud Detection Prediction</h1>
+            <p>Choose your prediction method: Single Transaction or Batch Upload</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tabs-container">
+            <button class="tab-button active" onclick="switchTab('manual', event)">
+                🔍 Single Transaction
+            </button>
+            <button class="tab-button" onclick="switchTab('batch', event)">
+                📁 Batch Upload (CSV)
+            </button>
+        </div>
+
+        {% if model_loaded %}
+        
+        <!-- BATCH UPLOAD TAB -->
+        <div id="batch-tab" class="tab-content" style="display: none;">
+            <div class="batch-upload-section">
+                <div class="upload-card glassmorphism">
+                    <div class="upload-header">
+                        <h3>📊 Upload CSV File for Batch Prediction</h3>
+                        <p>Upload a CSV file with multiple transactions to analyze them all at once</p>
+                    </div>
+
+                    <form method="POST" action="{% url 'detector:predict' %}" enctype="multipart/form-data" class="batch-form" id="batchForm">
+                        {% csrf_token %}
+                        
+                        <div class="upload-area" id="uploadArea">
+                            <input type="file" id="csvFile" name="dataset_file" accept=".csv" 
+                                   required style="display: none;">
+                            <div class="upload-placeholder">
+                                <span class="upload-icon">📤</span>
+                                <p>Drag and drop your CSV file here or <a href="#" onclick="document.getElementById('csvFile').click(); return false;">click to browse</a></p>
+                                <small>CSV format with columns: V1-V28, Amount</small>
+                            </div>
+                        </div>
+
+                        <div id="fileSelected" class="file-selected-box" style="display: none;">
+                            <p>✅ File selected: <strong id="fileName"></strong></p>
+                            <p><small id="fileSize"></small></p>
+                        </div>
+
+                        <div class="file-info-box">
+                            <h4>📋 CSV File Requirements:</h4>
+                            <ul>
+                                <li>Column headers: <code>V1, V2, ... V28, Amount</code></li>
+                                <li>V1-V28: Principal Component Analysis features (numerical values)</li>
+                                <li>Amount: Transaction amount in dollars</li>
+                                <li>Maximum 10,000 rows recommended</li>
+                                <li><a href="#" onclick="downloadSampleCSV(); return false;">📥 Download Sample CSV</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" onclick="resetFileInput()">
+                                Clear Selection
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-large" id="submitBtn" disabled>
+                                <span class="btn-icon">⚡</span>
+                                Analyze Batch
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="uploadProgress" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill"></div>
+                        </div>
+                        <p class="progress-text">Processing your file... Please wait.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MANUAL PREDICTION TAB -->
+        <div id="manual-tab" class="tab-content" style="display: block;">
+            <form method="POST" action="{% url 'detector:result' %}" class="prediction-form" id="predictionForm">
+            {% csrf_token %}
+            
+            <div class="form-container">
+                <!-- Transaction Features -->
+                <div class="form-group-section">
+                    <h3 class="section-title">Transaction Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="amt">Transaction Amount ($)</label>
+                            <input type="number" id="amt" name="amt" step="0.01" value="0" required class="form-control">
+                            <small>Transaction amount in dollars</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="zip">Cardholder Zip Code</label>
+                            <input type="number" id="zip" name="zip" step="1" value="0" required class="form-control">
+                            <small>ZIP code of cardholder</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="lat">Cardholder Latitude</label>
+                            <input type="number" id="lat" name="lat" step="0.0001" value="0" required class="form-control">
+                            <small>Latitude of cardholder location</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="long">Cardholder Longitude</label>
+                            <input type="number" id="long" name="long" step="0.0001" value="0" required class="form-control">
+                            <small>Longitude of cardholder location</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="city_pop">City Population</label>
+                            <input type="number" id="city_pop" name="city_pop" step="1" value="0" required class="form-control">
+                            <small>Population of the city</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="merch_lat">Merchant Latitude</label>
+                            <input type="number" id="merch_lat" name="merch_lat" step="0.0001" value="0" required class="form-control">
+                            <small>Latitude of merchant location</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="merch_long">Merchant Longitude</label>
+                            <input type="number" id="merch_long" name="merch_long" step="0.0001" value="0" required class="form-control">
+                            <small>Longitude of merchant location</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Set Buttons -->
+                <div class="quick-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="setValuesToZero()">
+                        Reset All
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="setRandomValues()">
+                        Random Values
+                    </button>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-large">
+                    <span class="btn-icon">🔍</span>
+                    Predict Now
+                </button>
+            </div>
+        </form>
+        </div>
+
+        {% else %}
+        <div class="alert alert-danger">
+            <h3>⚠ Model Not Available</h3>
+            <p>The ML model is not loaded. Please train the model first:</p>
+            <code>python ml_model/train_model.py</code>
+            <p>Make sure you have placed the dataset files in the <strong>datasets</strong> folder.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .tabs-container {
+        display: flex;
+        gap: 10px;
+        margin: 20px 0 30px 0;
+        border-bottom: 2px solid rgba(82, 200, 150, 0.2);
+    }
+
+    .tab-button {
+        padding: 12px 24px;
+        background: transparent;
+        border: none;
+        color: #888;
+        font-size: 15px;
+        font-weight: 500;
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s ease;
+    }
+
+    .tab-button:hover {
+        color: #52c896;
+    }
+
+    .tab-button.active {
+        color: #52c896;
+        border-bottom-color: #52c896;
+    }
+
+    .tab-content {
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .batch-upload-section {
+        margin: 20px 0;
+    }
+
+    .upload-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(82, 200, 150, 0.2);
+        border-radius: 15px;
+        padding: 30px;
+        backdrop-filter: blur(10px);
+    }
+
+    .upload-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .upload-header h3 {
+        color: #52c896;
+        margin: 0 0 10px 0;
+        font-size: 22px;
+    }
+
+    .upload-header p {
+        color: #999;
+        margin: 0;
+    }
+
+    .upload-area {
+        border: 2px dashed rgba(82, 200, 150, 0.4);
+        border-radius: 12px;
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        background: rgba(82, 200, 150, 0.02);
+        transition: all 0.3s ease;
+        margin-bottom: 20px;
+    }
+
+    .upload-area:hover {
+        border-color: rgba(82, 200, 150, 0.7);
+        background: rgba(82, 200, 150, 0.05);
+    }
+
+    .upload-area.dragover {
+        border-color: #52c896;
+        background: rgba(82, 200, 150, 0.1);
+    }
+
+    .upload-icon {
+        font-size: 48px;
+        display: block;
+        margin-bottom: 15px;
+    }
+
+    .upload-placeholder p {
+        margin: 10px 0;
+        color: #999;
+    }
+
+    .upload-placeholder small {
+        color: #666;
+        font-size: 12px;
+    }
+
+    .upload-placeholder a {
+        color: #52c896;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .upload-placeholder a:hover {
+        text-decoration: underline;
+    }
+
+    .file-selected-box {
+        background: rgba(82, 200, 150, 0.1);
+        border: 1px solid rgba(82, 200, 150, 0.3);
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+
+    .file-selected-box p {
+        margin: 5px 0;
+        color: #52c896;
+        font-size: 14px;
+    }
+
+    .file-info-box {
+        background: rgba(100, 180, 220, 0.05);
+        border-left: 3px solid rgba(100, 180, 220, 0.3);
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .file-info-box h4 {
+        color: #64b4dc;
+        margin-top: 0;
+        font-size: 14px;
+    }
+
+    .file-info-box ul {
+        margin: 10px 0;
+        padding-left: 20px;
+    }
+
+    .file-info-box li {
+        color: #999;
+        margin: 8px 0;
+        font-size: 13px;
+    }
+
+    .file-info-box code {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 2px 6px;
+        border-radius: 3px;
+        color: #52c896;
+        font-size: 11px;
+    }
+
+    .progress-bar {
+        width: 100%;
+        height: 6px;
+        background: rgba(82, 200, 150, 0.1);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-bottom: 10px;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #52c896, #3da874);
+        width: 0%;
+        animation: progress 2s infinite;
+    }
+
+    @keyframes progress {
+        0% { width: 0%; }
+        50% { width: 70%; }
+        100% { width: 100%; }
+    }
+
+    .progress-text {
+        text-align: center;
+        color: #52c896;
+        font-size: 13px;
+    }
+</style>
+
+<script>
+    // Tab switching
+    function switchTab(tabName, event) {
+        event.preventDefault();
+        
+        const manualTab = document.getElementById('manual-tab');
+        const batchTab = document.getElementById('batch-tab');
+        const buttons = document.querySelectorAll('.tab-button');
+        
+        buttons.forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        if (tabName === 'manual') {
+            manualTab.style.display = 'block';
+            batchTab.style.display = 'none';
+        } else {
+            manualTab.style.display = 'none';
+            batchTab.style.display = 'block';
+        }
+    }
+
+    // File upload handling
+    const uploadArea = document.getElementById('uploadArea');
+    const csvFile = document.getElementById('csvFile');
+    const fileSelected = document.getElementById('fileSelected');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const submitBtn = document.getElementById('submitBtn');
+    const batchForm = document.getElementById('batchForm');
+
+    // Drag and drop
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, () => {
+            uploadArea.classList.add('dragover');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, () => {
+            uploadArea.classList.remove('dragover');
+        });
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        csvFile.files = files;
+        handleFileSelect(files[0]);
+    });
+
+    csvFile.addEventListener('change', (e) => {
+        handleFileSelect(e.target.files[0]);
+    });
+
+    function handleFileSelect(file) {
+        if (file) {
+            fileName.textContent = file.name;
+            fileSize.textContent = 'Size: ' + (file.size / 1024).toFixed(2) + ' KB';
+            fileSelected.style.display = 'block';
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = '1';
+            submitBtn.style.cursor = 'pointer';
+        }
+    }
+
+    function resetFileInput() {
+        csvFile.value = '';
+        fileSelected.style.display = 'none';
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.5';
+        submitBtn.style.cursor = 'not-allowed';
+    }
+
+    // Form submission
+    batchForm.addEventListener('submit', function(e) {
+        // Allow default form submission
+        if (!csvFile.files || !csvFile.files.length) {
+            e.preventDefault();
+            alert('Please select a CSV file');
+            return false;
+        }
+        
+        // Show progress
+        const uploadProgress = document.getElementById('uploadProgress');
+        if (uploadProgress) {
+            uploadProgress.style.display = 'block';
+            uploadArea.style.display = 'none';
+            fileSelected.style.display = 'none';
+            submitBtn.style.display = 'none';
+        }
+        
+        // Allow form to submit naturally
+        return true;
+    });
+
+    function setValuesToZero() {
+        const inputs = document.querySelectorAll('#manual-tab .form-control');
+        inputs.forEach(input => {
+            input.value = '0';
+        });
+    }
+
+    function setRandomValues() {
+        const inputs = document.querySelectorAll('#manual-tab .form-control:not(.amount-input)');
+        inputs.forEach(input => {
+            input.value = (Math.random() * 4 - 2).toFixed(2);
+        });
+        
+        const amountInput = document.getElementById('Amount');
+        if (amountInput) {
+            amountInput.value = (Math.random() * 2500).toFixed(2);
+        }
+    }
+
+    function downloadSampleCSV() {
+        // Create sample CSV
+        let csv = 'V1,V2,V3,V4,V5,V6,V7,V8,V9,V10,V11,V12,V13,V14,V15,V16,V17,V18,V19,V20,V21,V22,V23,V24,V25,V26,V27,V28,Amount\n';
+        
+        // Add sample rows
+        for (let i = 0; i < 5; i++) {
+            let row = [];
+            for (let j = 0; j < 28; j++) {
+                row.push((Math.random() * 4 - 2).toFixed(2));
+            }
+            row.push((Math.random() * 2500).toFixed(2));
+            csv += row.join(',') + '\n';
+        }
+        
+        // Download
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sample_transactions.csv';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }
+
+    // Form validation for manual prediction
+    const predictionForm = document.getElementById('predictionForm');
+    if (predictionForm) {
+        predictionForm.addEventListener('submit', function(e) {
+            const inputs = document.querySelectorAll('#manual-tab .form-control');
+            let valid = true;
+            
+            inputs.forEach(input => {
+                if (input.value === '' || isNaN(input.value)) {
+                    input.classList.add('input-error');
+                    valid = false;
+                } else {
+                    input.classList.remove('input-error');
+                }
+            });
+
+            if (!valid) {
+                e.preventDefault();
+                alert('Please fill in all fields with valid numbers.');
+            }
+        });
+    }
+</script>
+{% endblock %}

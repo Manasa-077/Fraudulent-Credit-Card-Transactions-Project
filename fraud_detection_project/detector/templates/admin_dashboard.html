@@ -1,0 +1,394 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - Fraud Detection System{% endblock %}
+
+{% block content %}
+<div class="container admin-container">
+    <!-- Header -->
+    <div class="admin-header">
+        <h1>🔐 Admin Dashboard</h1>
+        <p class="subtitle">System Management & Monitoring</p>
+    </div>
+
+    <!-- Welcome Section -->
+    <div class="admin-welcome card">
+        <div class="welcome-content">
+            <h2>Welcome, {{ current_user.username }}!</h2>
+            <p>You have full access to the Fraud Detection System administration panel.</p>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+                <h3>Total Users</h3>
+                <p class="stat-number">{{ total_users }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🔑</div>
+            <div class="stat-info">
+                <h3>Admin Accounts</h3>
+                <p class="stat-number">{{ admin_users }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">⚙️</div>
+            <div class="stat-info">
+                <h3>System Status</h3>
+                <p class="stat-number" style="color: #2ecc71;">{{ system_status }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🤖</div>
+            <div class="stat-info">
+                <h3>ML Model</h3>
+                <p class="stat-number" style="color: #3498db;">{{ model_status }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Actions -->
+    <div class="admin-actions">
+        <h2>System Management</h2>
+        <div class="action-grid">
+            <a href="/admin/" class="action-btn primary">
+                <span class="action-icon">📊</span>
+                <span class="action-text">
+                    <strong>Django Admin Panel</strong>
+                    <small>Manage users, permissions & system data</small>
+                </span>
+            </a>
+
+            <a href="{% url 'detector:home' %}" class="action-btn secondary">
+                <span class="action-icon">🏠</span>
+                <span class="action-text">
+                    <strong>Back to Home</strong>
+                    <small>Return to main application</small>
+                </span>
+            </a>
+
+            <a href="{% url 'detector:predict' %}" class="action-btn secondary">
+                <span class="action-icon">🔍</span>
+                <span class="action-text">
+                    <strong>Test Predictions</strong>
+                    <small>Verify model functionality</small>
+                </span>
+            </a>
+
+            <a href="{% url 'detector:performance' %}" class="action-btn secondary">
+                <span class="action-icon">📈</span>
+                <span class="action-text">
+                    <strong>View Performance</strong>
+                    <small>Check model metrics</small>
+                </span>
+            </a>
+        </div>
+    </div>
+
+    <!-- System Information -->
+    <div class="system-info card">
+        <h2>System Information</h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <strong>Application:</strong>
+                <span>Fraudulent Credit Card Detection System</span>
+            </div>
+            <div class="info-item">
+                <strong>Technology Stack:</strong>
+                <span>Django + Ensemble ML (Random Forest + XGBoost)</span>
+            </div>
+            <div class="info-item">
+                <strong>Current User:</strong>
+                <span>{{ current_user.username }} ({{ current_user.get_full_name|default:"No name set" }})</span>
+            </div>
+            <div class="info-item">
+                <strong>Admin Status:</strong>
+                <span>✅ Verified Administrator</span>
+            </div>
+            <div class="info-item">
+                <strong>Database:</strong>
+                <span>SQLite3</span>
+            </div>
+            <div class="info-item">
+                <strong>ML Model Accuracy:</strong>
+                <span>97.2% (Random Forest)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Features -->
+    <div class="admin-features card">
+        <h2>✨ Admin Features</h2>
+        <ul class="features-list">
+            <li>✅ User Management - Create, edit, and delete user accounts</li>
+            <li>✅ Permission Control - Set admin and staff privileges</li>
+            <li>✅ System Monitoring - Track application performance</li>
+            <li>✅ Data Management - View and manage system logs</li>
+            <li>✅ Security - Change admin password anytime</li>
+            <li>✅ Built-in Django Admin Interface - Professional management</li>
+        </ul>
+    </div>
+
+    <!-- Security Notice -->
+    <div class="security-notice card" style="background: rgba(244, 67, 54, 0.1); border-left: 4px solid #e74c3c;">
+        <h3>🔒 Security Notice</h3>
+        <p>As an administrator, you have access to sensitive system data. Please:</p>
+        <ul>
+            <li>Keep your admin credentials confidential</li>
+            <li>Change the default password regularly</li>
+            <li>Only grant admin access to trusted personnel</li>
+            <li>Monitor user activities regularly</li>
+            <li>Maintain database backups</li>
+        </ul>
+    </div>
+</div>
+
+<style>
+.admin-container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+.admin-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.admin-header h1 {
+    font-size: 2.5em;
+    color: #2c3e50;
+    margin-bottom: 10px;
+}
+
+.admin-header .subtitle {
+    font-size: 1.2em;
+    color: #7f8c8d;
+}
+
+.admin-welcome {
+    background: linear-gradient(135deg, #52c896 0%, #1a5f3f 100%);
+    color: white;
+    padding: 30px;
+    text-align: center;
+    margin-bottom: 40px;
+    border-radius: 12px;
+}
+
+.admin-welcome h2 {
+    font-size: 1.8em;
+    margin-bottom: 10px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.stat-icon {
+    font-size: 2.5em;
+}
+
+.stat-info h3 {
+    font-size: 0.95em;
+    color: #7f8c8d;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-number {
+    font-size: 2em;
+    font-weight: bold;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.admin-actions {
+    margin-bottom: 40px;
+}
+
+.admin-actions h2 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+    font-size: 1.6em;
+}
+
+.action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+}
+
+.action-btn.primary {
+    background: linear-gradient(135deg, #52c896 0%, #1a5f3f 100%);
+    color: white;
+    border-left-color: white;
+}
+
+.action-btn.primary:hover {
+    transform: translateX(5px);
+    box-shadow: 0 8px 20px rgba(42, 168, 0, 0.3);
+}
+
+.action-btn.secondary {
+    background: white;
+    color: #2c3e50;
+    border-left-color: #52c896;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.action-btn.secondary:hover {
+    background: #f8f9fa;
+    transform: translateX(5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.action-icon {
+    font-size: 2em;
+}
+
+.action-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.action-text strong {
+    font-size: 1.1em;
+    margin-bottom: 3px;
+}
+
+.action-text small {
+    color: inherit;
+    opacity: 0.8;
+    font-size: 0.9em;
+}
+
+.system-info,
+.admin-features,
+.security-notice {
+    background: white;
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.system-info h2,
+.admin-features h2,
+.security-notice h3 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.info-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #ecf0f1;
+}
+
+.info-item:last-child {
+    border-bottom: none;
+}
+
+.info-item strong {
+    color: #2c3e50;
+}
+
+.info-item span {
+    color: #7f8c8d;
+    font-weight: 500;
+}
+
+.features-list {
+    list-style: none;
+    padding: 0;
+}
+
+.features-list li {
+    padding: 12px 0;
+    color: #34495e;
+    font-size: 1.05em;
+    border-bottom: 1px solid #ecf0f1;
+}
+
+.features-list li:last-child {
+    border-bottom: none;
+}
+
+.security-notice ul {
+    margin: 15px 0 0 20px;
+    padding-left: 20px;
+}
+
+.security-notice li {
+    margin: 8px 0;
+    color: #c0392b;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .admin-container {
+        padding: 15px;
+    }
+
+    .admin-header h1 {
+        font-size: 1.8em;
+    }
+
+    .stats-grid,
+    .action-grid,
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .action-btn {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+</style>
+{% endblock %}

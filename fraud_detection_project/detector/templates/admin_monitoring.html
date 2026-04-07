@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Monitoring Dashboard - Fraud Detection System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="performance-section animate-fade-in">
+        <div class="section-header">
+            <h1>📊 Admin Monitoring Dashboard</h1>
+            <p>Real-time application activity and user monitoring</p>
+        </div>
+
+        <!-- Key Metrics Cards -->
+        <div class="metrics-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin: 2rem 0;">
+            <!-- Active Users Card -->
+            <div class="info-card" style="background: linear-gradient(135deg, rgba(52, 152, 219, 0.15), rgba(52, 152, 219, 0.05)); border-color: #3498db;">
+                <h3 style="color: #3498db;">👥 Active Users Online</h3>
+                <div style="font-size: 2.5rem; font-weight: 700; color: #3498db; margin: 1rem 0;">{{ active_users_count }}</div>
+                <p style="color: var(--color-gray);">Users currently logged in</p>
+            </div>
+
+            <!-- Predictions Today Card -->
+            <div class="info-card" style="background: linear-gradient(135deg, rgba(46, 204, 113, 0.15), rgba(46, 204, 113, 0.05)); border-color: #2ecc71;">
+                <h3 style="color: #2ecc71;">📈 Predictions Today</h3>
+                <div style="font-size: 2.5rem; font-weight: 700; color: #2ecc71; margin: 1rem 0;">{{ predictions_today }}</div>
+                <p style="color: var(--color-gray);">Total: {{ predictions_total }} all-time</p>
+            </div>
+
+            <!-- Fraud Detected Card -->
+            <div class="info-card" style="background: linear-gradient(135deg, rgba(231, 76, 60, 0.15), rgba(231, 76, 60, 0.05)); border-color: #e74c3c;">
+                <h3 style="color: #e74c3c;">🚨 Fraud Cases Detected</h3>
+                <div style="font-size: 2.5rem; font-weight: 700; color: #e74c3c; margin: 1rem 0;">{{ fraud_detected_today }} today</div>
+                <p style="color: var(--color-gray);">{{ fraud_detected_total }} total detected</p>
+            </div>
+        </div>
+
+        <!-- Two-column layout for user data and predictions -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 2rem 0;">
+            <!-- Active Users Section -->
+            <div class="metric-card">
+                <h3 class="card-title">👤 Currently Active Users</h3>
+                {% if active_users %}
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead style="background: rgba(46, 204, 113, 0.1);">
+                                <tr>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">Username</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">Last Login</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in active_users %}
+                                <tr style="border-bottom: 1px solid rgba(0, 0, 0, 0.1);">
+                                    <td style="padding: 0.75rem 1rem;">
+                                        <strong>{{ user.username }}</strong>
+                                        <br><small style="color: var(--color-gray);">{{ user.email }}</small>
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem; color: var(--color-gray);">
+                                        {% if user.last_login %}
+                                            {{ user.last_login|date:"H:i" }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p style="color: var(--color-gray); padding: 2rem; text-align: center;">No active users online</p>
+                {% endif %}
+            </div>
+
+            <!-- Top Users by Prediction Count -->
+            <div class="metric-card">
+                <h3 class="card-title">🏆 Top Users by Predictions</h3>
+                {% if total_predictions_per_user %}
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead style="background: rgba(46, 204, 113, 0.1);">
+                                <tr>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">User</th>
+                                    <th style="padding: 1rem; text-align: right; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">Predictions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in total_predictions_per_user %}
+                                <tr style="border-bottom: 1px solid rgba(0, 0, 0, 0.1);">
+                                    <td style="padding: 0.75rem 1rem;">{{ item.user__username }}</td>
+                                    <td style="padding: 0.75rem 1rem; text-align: right;">
+                                        <span style="background: rgba(46, 204, 113, 0.2); color: #2ecc71; padding: 0.25rem 0.75rem; border-radius: 20px; font-weight: 600;">{{ item.count }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p style="color: var(--color-gray); padding: 2rem; text-align: center;">No prediction data yet</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Activity Section -->
+        <div class="metric-card" style="margin-top: 2rem;">
+            <h3 class="card-title">📝 Recent Predictions</h3>
+            {% if recent_predictions %}
+                <div style="max-height: 500px; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead style="background: rgba(46, 204, 113, 0.1); position: sticky; top: 0;">
+                            <tr>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">User</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">Type</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">Result</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">Confidence</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid rgba(46, 204, 113, 0.3);">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pred in recent_predictions %}
+                            <tr style="border-bottom: 1px solid rgba(0, 0, 0, 0.1); hover: background-color rgba(0, 0, 0, 0.02);">
+                                <td style="padding: 0.75rem 1rem;"><strong>{{ pred.user.username }}</strong></td>
+                                <td style="padding: 0.75rem 1rem;">
+                                    <span style="background: rgba(52, 152, 219, 0.2); color: #3498db; padding: 0.25rem 0.5rem; border-radius: 5px; font-size: 0.85rem;">
+                                        {{ pred.get_prediction_type_display }}
+                                    </span>
+                                </td>
+                                <td style="padding: 0.75rem 1rem;">
+                                    {% if pred.result == 1 %}
+                                        <span style="color: #e74c3c; font-weight: 600;">🚨 FRAUD</span>
+                                    {% else %}
+                                        <span style="color: #2ecc71; font-weight: 600;">✅ LEGITIMATE</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 0.75rem 1rem;">{{ pred.confidence|floatformat:1 }}%</td>
+                                <td style="padding: 0.75rem 1rem; color: var(--color-gray); font-size: 0.9rem;">{{ pred.prediction_time|date:"H:i:s" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" style="padding: 2rem; text-align: center; color: var(--color-gray);">No prediction data yet</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="color: var(--color-gray); padding: 2rem; text-align: center;">No predictions made yet</p>
+            {% endif %}
+        </div>
+
+        <!-- Login/Logout History -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;">
+            <div class="metric-card">
+                <h3 class="card-title">🔓 Recent Logins</h3>
+                {% if recent_logins %}
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                            <tbody>
+                                {% for login in recent_logins %}
+                                <tr style="border-bottom: 1px solid rgba(0, 0, 0, 0.1);">
+                                    <td style="padding: 0.5rem 1rem;"><strong>{{ login.user.username }}</strong></td>
+                                    <td style="padding: 0.5rem 1rem; color: var(--color-gray);">{{ login.login_time|date:"Y-m-d H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p style="color: var(--color-gray); padding: 1rem; text-align: center;">No login data</p>
+                {% endif %}
+            </div>
+
+            <div class="metric-card">
+                <h3 class="card-title">🔒 Recent Logouts</h3>
+                {% if recent_logouts %}
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                            <tbody>
+                                {% for logout in recent_logouts %}
+                                <tr style="border-bottom: 1px solid rgba(0, 0, 0, 0.1);">
+                                    <td style="padding: 0.5rem 1rem;"><strong>{{ logout.user.username }}</strong></td>
+                                    <td style="padding: 0.5rem 1rem; color: var(--color-gray);">{{ logout.logout_time|date:"Y-m-d H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p style="color: var(--color-gray); padding: 1rem; text-align: center;">No logout data</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div style="display: flex; gap: 1rem; margin-top: 2rem; justify-content: center; flex-wrap: wrap;">
+            <a href="{% url 'detector:admin_profile' %}" class="btn btn-primary">👤 Admin Profile</a>
+            <a href="{% url 'detector:admin_panel' %}" class="btn btn-secondary">⚙️ Admin Panel</a>
+            <a href="{% url 'detector:home' %}" class="btn btn-outline">🏠 Home</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .metrics-grid {
+        animation: fadeInUp 0.6s ease;
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-fade-in {
+        animation: fadeInUp 0.5s ease;
+    }
+    
+    table tr:hover {
+        background-color: rgba(0, 0, 0, 0.02);
+    }
+</style>
+{% endblock %}
